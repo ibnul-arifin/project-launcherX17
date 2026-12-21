@@ -58,6 +58,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.senzaproject.xios.app.Graph
 import com.senzaproject.xios.core.data.BadgeMode
+import com.senzaproject.xios.core.data.IconShape
 import com.senzaproject.xios.core.model.AppInfo
 import com.senzaproject.xios.core.model.HomeItem
 import com.senzaproject.xios.core.model.ItemType
@@ -96,9 +97,14 @@ fun AppIconImage(app: AppInfo, bitmapPx: Int, modifier: Modifier = Modifier) {
 @Composable
 fun FolderIcon(apps: List<AppInfo>, sizePx: Float, modifier: Modifier = Modifier) {
     val density = LocalDensity.current
-    val shape = RoundedCornerShape(percent = 24)
+    val iconShape = LocalSettings.current.iconShape
+    val shape = remember(iconShape) { iconClipShape(iconShape) }
     val sizeDp = with(density) { sizePx.toDp() }
-    val pad = sizeDp * 0.11f
+    val padFactor = when (iconShape) {
+        IconShape.SQUIRCLE, IconShape.ROUNDED, IconShape.ORIGINAL, IconShape.PETAL, IconShape.PETAL_FLIP -> 0.11f
+        else -> 0.17f
+    }
+    val pad = sizeDp * padFactor
     val gap = sizeDp * 0.035f
     val mini = (sizeDp - pad * 2 - gap * 2) / 3
     val miniPx = with(density) { mini.toPx() }.toInt()

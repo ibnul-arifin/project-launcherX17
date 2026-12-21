@@ -12,8 +12,29 @@ import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-enum class IconShape(val label: String) { SQUIRCLE("Squircle"), CIRCLE("Lingkaran"), ROUNDED("Kotak membulat"), ORIGINAL("Asli") }
-enum class IconMode(val label: String) { NORMAL("Normal"), DARK("Gelap"), TINTED("Tinted") }
+enum class IconShape(val label: String) {
+    SQUIRCLE("Squircle"),
+    CIRCLE("Lingkaran"),
+    ROUNDED("Kotak"),
+    ORIGINAL("Asli"),
+    TEARDROP("Tetesan"),
+    LEAF("Daun"),
+    ARCH("Gerbang"),
+    HEXAGON("Segi enam"),
+    OCTAGON("Segi delapan"),
+    FLOWER("Bunga"),
+    PETAL("Kelopak"),
+    PETAL_FLIP("Kelopak 2"),
+    SHIELD("Perisai")
+}
+enum class IconMode(val label: String) {
+    NORMAL("Normal"),
+    DARK("Gelap"),
+    TINTED("Tinted"),
+    GLASS("Kaca"),
+    MONO("Mono"),
+    PASTEL("Pastel")
+}
 enum class ThemeMode(val label: String) { SYSTEM("Sistem"), LIGHT("Terang"), DARK("Gelap") }
 enum class AnimPreset(val label: String, val damping: Float, val stiffness: Float) {
     STANDARD("Standar", 0.8f, 400f),

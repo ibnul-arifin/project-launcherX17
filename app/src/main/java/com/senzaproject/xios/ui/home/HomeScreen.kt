@@ -167,6 +167,9 @@ fun HomeScreen(vm: HomeViewModel) {
     val spotProg = remember { Animatable(0f) }
     val launchProg = remember { Animatable(0f) }
     val settingsProg = remember { Animatable(0f) }
+    val morphProg = remember { Animatable(0f) }
+    var morphApp by remember { mutableStateOf<AppInfo?>(null) }
+    var morphRect by remember { mutableStateOf(Rect.Zero) }
     var shownMenu by remember { mutableStateOf<MenuState?>(null) }
     var shownDelete by remember { mutableStateOf<HomeItem?>(null) }
 
@@ -200,10 +203,19 @@ fun HomeScreen(vm: HomeViewModel) {
         )
     }
     LaunchedEffect(vm.launching) {
-        launchProg.animateTo(
-            if (vm.launching) 1f else 0f,
-            if (vm.launching) motion.zoom<Float>() else motion.dismiss<Float>()
-        )
+        launchProg.animateTo(if (vm.launching) 1f else 0f, motion.swift<Float>(true))
+    }
+    LaunchedEffect(vm.launching) {
+        if (vm.launching) {
+            morphProg.snapTo(0f)
+            morphProg.animateTo(1f, motion.swift<Float>(true))
+            delay(2600L)
+            if (resumed) vm.launching = false
+        } else if (morphApp != null) {
+            delay(if (motion.reduce) 0L else 160L)
+            morphProg.animateTo(0f, motion.swift<Float>(false))
+            morphApp = null
+        }
     }
     LaunchedEffect(vm.showSettings) {
         settingsProg.animateTo(
@@ -322,13 +334,17 @@ fun HomeScreen(vm: HomeViewModel) {
             val r = if (rect == Rect.Zero) Rect(wPx / 2f - 24f, hPx / 2f - 24f, wPx / 2f + 24f, hPx / 2f + 24f) else rect
             val bounds = android.graphics.Rect(r.left.roundToInt(), r.top.roundToInt(), r.right.roundToInt(), r.bottom.roundToInt())
             val options = try {
-                ActivityOptions.makeScaleUpAnimation(view, bounds.left, bounds.top, bounds.width(), bounds.height()).toBundle()
+                ActivityOptions.makeCustomAnimation(view.context, android.R.anim.fade_in, android.R.anim.fade_out).toBundle()
             } catch (_: Exception) {
                 null
             }
-            if (Graph.apps.launch(app, bounds, options)) {
-                vm.launching = true
-                vm.spotlightOpen = false
+            morphApp = app
+            morphRect = r
+            vm.launching = true
+            vm.spotlightOpen = false
+            scope.launch {
+                delay(if (motion.reduce) 0L else 110L)
+                if (!Graph.apps.launch(app, bounds, options)) vm.launching = false
             }
         }
 
@@ -624,11 +640,11 @@ fun HomeScreen(vm: HomeViewModel) {
                         .graphicsLayer {
                             val o = max(folderProg.value, spotProg.value)
                             val shrink = 0.06f * spotProg.value + 0.04f * folderProg.value
-                            val sc = 1f - shrink + 0.12f * launchProg.value
+                            val sc = 1f - shrink + 0.05f * launchProg.value
                             scaleX = sc
                             scaleY = sc
                             translationX = -0.26f * wPx * settingsProg.value
-                            alpha = 1f - 0.55f * launchProg.value
+                            alpha = 1f - 0.6f * launchProg.value
                             renderEffect = if (Build.VERSION.SDK_INT >= 31 && look.blurOn && o > 0.01f) {
                                 BlurEffect(o * 22f, o * 22f, TileMode.Clamp)
                             } else null
@@ -873,6 +889,11 @@ fun HomeScreen(vm: HomeViewModel) {
                     exit = slideOutHorizontally(motion.dismiss<IntOffset>()) { it }
                 ) {
                     SettingsScreen(vm, settings, topDp, bottomDp) { vm.showSettings = false }
+                }
+
+                val morph = morphApp
+                if (morph != null) {
+                    AppMorph(morph, morphRect, { morphProg.value }, wPx, hPx)
                 }
             }
         }

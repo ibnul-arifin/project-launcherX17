@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.os.PowerManager
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -36,6 +37,9 @@ import com.senzaproject.xios.core.data.AnimPreset
 import com.senzaproject.xios.core.data.ThemeMode
 import com.senzaproject.xios.core.data.WallpaperData
 import com.senzaproject.xios.core.data.XiosSettings
+import kotlin.math.roundToInt
+
+private val SwiftOut = CubicBezierEasing(0.16f, 1f, 0.3f, 1f)
 
 /** Font: Inter (lisensi OFL, disertakan di docs/). */
 val InterFamily = FontFamily(
@@ -67,6 +71,12 @@ class Motion(val preset: AnimPreset, val speed: Float, val reduce: Boolean) {
 
     fun <T> glide(): FiniteAnimationSpec<T> =
         if (reduce) tween(100) else spring(dampingRatio = 0.92f, stiffness = 480f * k)
+
+    fun <T> swift(opening: Boolean): FiniteAnimationSpec<T> =
+        if (reduce) tween(120) else tween(
+            durationMillis = ((if (opening) 400f else 340f) / speed).roundToInt().coerceAtLeast(150),
+            easing = SwiftOut
+        )
 
     fun <T> zoom(): FiniteAnimationSpec<T> =
         if (reduce) tween(120) else spring(dampingRatio = 1f, stiffness = 260f * k)

@@ -3,6 +3,10 @@ package com.senzaproject.xios.core.apps
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
+import android.graphics.LinearGradient
+import android.graphics.Shader
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.PorterDuff
@@ -104,8 +108,53 @@ class IconLoader(private val apps: AppRepository) {
             }
             canvas.drawPath(shapePath(shape, sizeF), mask)
         }
+        if (mode == IconMode.GLASS) {
+            val gloss = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_ATOP)
+                shader = LinearGradient(
+                    0f, 0f, 0f, sizeF * 0.62f,
+                    Color.argb(120, 255, 255, 255), Color.argb(0, 255, 255, 255),
+                    Shader.TileMode.CLAMP
+                )
+            }
+            canvas.drawRect(0f, 0f, sizeF, sizeF, gloss)
+            val rim = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_ATOP)
+                style = Paint.Style.STROKE
+                strokeWidth = sizeF * 0.04f
+                color = Color.argb(120, 255, 255, 255)
+            }
+            canvas.drawPath(shapePath(shape, sizeF), rim)
+        }
         canvas.restoreToCount(layer)
-        return out
+        return when (mode) {
+            IconMode.MONO -> recolor(out, ColorMatrix().apply { setSaturation(0f) })
+            IconMode.PASTEL -> recolor(out, pastelMatrix())
+            else -> out
+        }
+    }
+
+    private fun recolor(src: Bitmap, matrix: ColorMatrix): Bitmap {
+        val dst = Bitmap.createBitmap(src.width, src.height, Bitmap.Config.ARGB_8888)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { colorFilter = ColorMatrixColorFilter(matrix) }
+        Canvas(dst).drawBitmap(src, 0f, 0f, paint)
+        return dst
+    }
+
+    private fun pastelMatrix(): ColorMatrix {
+        val m = ColorMatrix()
+        m.setSaturation(0.7f)
+        m.postConcat(
+            ColorMatrix(
+                floatArrayOf(
+                    0.8f, 0f, 0f, 0f, 51f,
+                    0f, 0.8f, 0f, 0f, 51f,
+                    0f, 0f, 0.8f, 0f, 51f,
+                    0f, 0f, 0f, 1f, 0f
+                )
+            )
+        )
+        return m
     }
 
     companion object {
@@ -113,7 +162,60 @@ class IconLoader(private val apps: AppRepository) {
             IconShape.SQUIRCLE -> squircle(s)
             IconShape.CIRCLE -> Path().apply { addOval(0f, 0f, s, s, Path.Direction.CW) }
             IconShape.ROUNDED -> Path().apply { addRoundRect(0f, 0f, s, s, s * 0.22f, s * 0.22f, Path.Direction.CW) }
+            IconShape.TEARDROP -> corners(s, 0.5f, 0.5f, 0.12f, 0.5f)
+            IconShape.LEAF -> corners(s, 0.5f, 0.12f, 0.5f, 0.12f)
+            IconShape.ARCH -> corners(s, 0.5f, 0.5f, 0.14f, 0.14f)
+            IconShape.PETAL -> corners(s, 0.32f, 0.09f, 0.34f, 0.09f)
+            IconShape.PETAL_FLIP -> corners(s, 0.09f, 0.32f, 0.09f, 0.34f)
+            IconShape.SHIELD -> corners(s, 0.14f, 0.14f, 0.5f, 0.5f)
+            IconShape.HEXAGON -> polygon(s, 6, -90.0, 0.5, 0.24f)
+            IconShape.OCTAGON -> polygon(s, 8, 22.5, 0.5 / cos(PI / 8.0), 0.2f)
+            IconShape.FLOWER -> flower(s)
             IconShape.ORIGINAL -> Path().apply { addRect(0f, 0f, s, s, Path.Direction.CW) }
+        }
+
+        private fun corners(s: Float, tl: Float, tr: Float, br: Float, bl: Float): Path {
+            val radii = floatArrayOf(tl * s, tl * s, tr * s, tr * s, br * s, br * s, bl * s, bl * s)
+            return Path().apply { addRoundRect(0f, 0f, s, s, radii, Path.Direction.CW) }
+        }
+
+        private fun polygon(s: Float, sides: Int, startDeg: Double, radiusFactor: Double, round: Float): Path {
+            val c = s / 2.0
+            val r = s * radiusFactor
+            val pts = ArrayList<FloatArray>()
+            for (i in 0 until sides) {
+                val a = Math.toRadians(startDeg + 360.0 * i / sides)
+                pts.add(floatArrayOf((c + r * cos(a)).toFloat(), (c + r * sin(a)).toFloat()))
+            }
+            val path = Path()
+            for (i in 0 until sides) {
+                val prev = pts[(i + sides - 1) % sides]
+                val cur = pts[i]
+                val next = pts[(i + 1) % sides]
+                val ax = cur[0] + (prev[0] - cur[0]) * round
+                val ay = cur[1] + (prev[1] - cur[1]) * round
+                val bx = cur[0] + (next[0] - cur[0]) * round
+                val by = cur[1] + (next[1] - cur[1]) * round
+                if (i == 0) path.moveTo(ax, ay) else path.lineTo(ax, ay)
+                path.quadTo(cur[0], cur[1], bx, by)
+            }
+            path.close()
+            return path
+        }
+
+        private fun flower(s: Float): Path {
+            val c = s / 2.0
+            val path = Path()
+            val steps = 240
+            for (i in 0..steps) {
+                val t = 2.0 * PI * i / steps
+                val r = s * (0.455 + 0.045 * cos(8.0 * t))
+                val x = (c + r * cos(t)).toFloat()
+                val y = (c + r * sin(t)).toFloat()
+                if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+            }
+            path.close()
+            return path
         }
 
         /** Superellipse (n = 5) yang meniru lekuk "continuous corner". */

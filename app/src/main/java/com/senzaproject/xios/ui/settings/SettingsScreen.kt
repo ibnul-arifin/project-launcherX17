@@ -45,6 +45,8 @@ import com.senzaproject.xios.core.data.Keys
 import com.senzaproject.xios.core.data.ThemeMode
 import com.senzaproject.xios.core.data.XiosSettings
 import com.senzaproject.xios.ui.components.GlassButton
+import com.senzaproject.xios.ui.components.PillSlider
+import com.senzaproject.xios.ui.components.ShapePicker
 import com.senzaproject.xios.ui.components.plainClickable
 import com.senzaproject.xios.ui.home.HomeViewModel
 import com.senzaproject.xios.ui.theme.GlassSurface
@@ -85,6 +87,22 @@ private fun SliderRow(label: String, value: Float, range: ClosedFloatingPointRan
             Text(valueText, fontSize = 14.sp, color = Color.White.copy(alpha = 0.7f))
         }
         Slider(value = value, onValueChange = onChange, valueRange = range)
+    }
+}
+
+@Composable
+private fun RowDivider() {
+    Box(Modifier.fillMaxWidth().height(1.dp).padding(horizontal = 16.dp).background(Color.White.copy(alpha = 0.16f)))
+}
+
+@Composable
+private fun IconSizeRow(value: Float, onChange: (Float) -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+        Row(Modifier.fillMaxWidth()) {
+            Text("Kecil", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Color.White.copy(alpha = 0.6f), modifier = Modifier.weight(1f))
+            Text("Besar", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = Color.White.copy(alpha = 0.6f))
+        }
+        PillSlider(value, 0.7f..1.2f, onChange, Modifier.padding(top = 6.dp), mark = 1f)
     }
 }
 
@@ -198,14 +216,16 @@ fun SettingsScreen(vm: HomeViewModel, s: XiosSettings, topPad: Dp, bottomPad: Dp
             Section("Layar Utama") {
                 StepperRow("Kolom", s.gridCols, 3, 6) { vm.setSetting(Keys.cols, it) }
                 StepperRow("Baris", s.gridRows, 4, 8) { vm.setSetting(Keys.rows, it) }
-                SliderRow("Ukuran ikon", s.iconScale, 0.7f..1.2f, "${(s.iconScale * 100).roundToInt()}%") { vm.setSetting(Keys.iconScale, it) }
                 SliderRow("Ukuran label", s.labelScale, 0.8f..1.4f, "${(s.labelScale * 100).roundToInt()}%") { vm.setSetting(Keys.labelScale, it) }
                 SwitchRow("Tampilkan label", s.showLabels) { vm.setSetting(Keys.showLabels, it) }
                 SwitchRow("Kunci layout", s.lockLayout) { vm.setSetting(Keys.lockLayout, it) }
             }
             Section("Ikon") {
-                ChipRow("Bentuk", IconShape.values().toList(), s.iconShape, { it.label }) { vm.setSetting(Keys.iconShape, it.name) }
-                ChipRow("Mode", IconMode.values().toList(), s.iconMode, { it.label }) { vm.setSetting(Keys.iconMode, it.name) }
+                IconSizeRow(s.iconScale) { vm.setSetting(Keys.iconScale, it) }
+                RowDivider()
+                ShapePicker(s.iconShape) { vm.setSetting(Keys.iconShape, it.name) }
+                RowDivider()
+                ChipRow("Efek", IconMode.values().toList(), s.iconMode, { it.label }) { vm.setSetting(Keys.iconMode, it.name) }
             }
             Section("Tampilan") {
                 ChipRow("Tema", ThemeMode.values().toList(), s.theme, { it.label }) { vm.setSetting(Keys.theme, it.name) }
